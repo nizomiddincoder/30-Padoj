@@ -462,16 +462,15 @@ async function handleMessage(m) {
   if (text.startsWith('/id')) return tg('sendMessage', { chat_id: m.chat.id, text: 'Chat ID: ' + m.chat.id });
   // Egasi: /admin <parol> — xabarlar shu chatga keladi
   if (text.startsWith('/admin')) {
-    const pass = text.split(/\s+/)[1] || '';
-    const { checkPin } = require('./auth');
+    const pass = text.replace(/^\/admin\S*\s*/, '');
+    const { checkAdminPass, envAdminPass } = require('./auth');
     const key = String(m.chat.id), now = Date.now();
     let f = adminFails.get(key);
     if (f && now > f.until) { adminFails.delete(key); f = null; }
     if (f && f.n >= 5) return tg('sendMessage', { chat_id: m.chat.id, text: '❌ Juda ko\'p xato urinish. 10 daqiqadan keyin qayta urining' });
     const st = await getSettings();
-    // Faqat hozirgi parol. Env'dagi boshlang'ich parol faqat parol hali bazaga yozilmagan bo'lsa ishlaydi.
-    const ok = st.admin_password_hash ? checkPin(pass, st.admin_password_hash)
-      : !!process.env.ADMIN_PASSWORD && pass === process.env.ADMIN_PASSWORD;
+    // Admin panel paroli bilan bir xil. Parol umuman o'rnatilmagan bo'lsa (standart parol) bot orqali ruxsat berilmaydi.
+    const ok = !!(envAdminPass() || st.admin_password_hash) && await checkAdminPass(pass);
     if (!ok) {
       adminFails.set(key, { n: f ? f.n + 1 : 1, until: f ? f.until : now + 10 * 60 * 1000 });
       return tg('sendMessage', { chat_id: m.chat.id, text: '❌ Parol xato. Format: /admin <parol>' });

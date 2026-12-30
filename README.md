@@ -27,8 +27,8 @@ Baza: **Railway PostgreSQL**. Rasmlar ham bazada saqlanadi.
 | `DATABASE_URL` | PostgreSQL → Connect → **Database URL** |
 | `APP_URL` | `https://sizning-app.up.railway.app` |
 | `AGENT_TOKEN` | O'zingiz tasodifiy so'z: `menim-maxfiy-token-8721` |
-| `ADMIN_USER` | `admin` |
-| `ADMIN_PASSWORD` | boshlang'ich parol (keyin panelda o'zgartirasiz) |
+| `ADMIN_USER` | admin panel logini (masalan `admin`) |
+| `ADMIN_PASSWORD` | admin panel paroli (o'zgartirish ham shu yerda, keyin Redeploy) |
 | `BOT_TOKEN` | @BotFather bergan token |
 | `GROUP_CHAT_ID` | guruh ID (pastda qanday olish tushuntirilgan) |
 
@@ -66,7 +66,7 @@ Baza: **Railway PostgreSQL**. Rasmlar ham bazada saqlanadi.
 
 ## 4. Kirish
 
-- **Admin:** saytni Chrome'da oching → "Admin kirish" (login/parol: env'dagilar; Sozlamalar bo'limida parolni albatta o'zgartiring!)
+- **Admin:** saytni Chrome'da oching → "Admin kirish" (login/parol: Variables'dagi `ADMIN_USER` va `ADMIN_PASSWORD`)
 - **Sotuvchi:** 4 xonali PIN (Admin → Sotuvchilar → yaratish — PIN bir marta ko'rsatiladi)
 
 ## Imkoniyatlar
@@ -92,7 +92,7 @@ Admin panel → **Sozlamalar** → **💾 Backup** bo'limi:
 2. **⬆️ Backup faylni tanlash** — fayl tekshiriladi va sanasi/hajmi ko'rsatiladi.
 3. **⚠️ Tiklash** — tasdiqlash uchun `TIKLA` deb yoziladi. Hozirgi ma'lumotlar to'liq almashtiriladi (tranzaksiya ichida: xato bo'lsa hech narsa o'zgarmaydi), ID'lar ketma-ketligi ham tiklanadi.
 
-Import qilingandan keyin sozlamalar va admin paroli backupdagidek bo'ladi (joriy kirish sessiyasi uzilmaydi).
+Import qilingandan keyin sozlamalar backupdagidek bo'ladi, admin paroli esa Variables'dagicha qoladi (joriy kirish sessiyasi uzilmaydi).
 
 ⚠️ Backup faylida admin parolining hash'i va baza kaliti bor — shuning uchun faylni begona odamga bermang va ochiq joyda saqlamang. Backup/import faqat admin uchun.
 

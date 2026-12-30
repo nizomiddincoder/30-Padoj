@@ -48,6 +48,25 @@ function middleware(role) {
 const hashPin = p => bcrypt.hashSync(String(p), 8);
 const checkPin = (p, h) => h ? bcrypt.compareSync(String(p), h) : false;
 
+/* ---- Admin login/paroli: Variables (env) dagi ADMIN_USER va ADMIN_PASSWORD asosiy manba ----
+   ADMIN_PASSWORD berilgan bo'lsa faqat shu parol ishlaydi (Variables'da o'zgartirilsa — restartdan keyin yangisi).
+   Berilmagan bo'lsa bazadagi (panelda o'zgartirilgan) parol ishlatiladi. */
+const adminUser = () => String(process.env.ADMIN_USER || '').trim() || 'admin';
+const envAdminPass = () => String(process.env.ADMIN_PASSWORD || '').trim();
+const safeEq = (a, b) => {
+  const crypto = require('crypto'), h = v => crypto.createHash('sha256').update(String(v)).digest();
+  return crypto.timingSafeEqual(h(a), h(b));
+};
+async function checkAdminPass(pass) {
+  const { q } = require('./db');
+  const st = await getSettings(), env = envAdminPass();
+  if (!env) return checkPin(pass, st.admin_password_hash || hashPin('admin123'));
+  if (!safeEq(String(pass).trim(), env)) return false;
+  // Bazaga ham yozib qo'yamiz: Variables'dan keyin o'chirilsa, standart parolga qaytib qolmasin
+  if (!checkPin(env, st.admin_password_hash)) await q('UPDATE settings SET admin_password_hash = $1 WHERE id = 1', [hashPin(env)]);
+  return true;
+}
+
 /* ---- Telegram Web App initData tekshiruvi (HMAC) va egasi (ADMIN_TG_ID) ro'yxati ---- */
 function adminTgIds() { return String(process.env.ADMIN_TG_ID || '').split(/[\s,;]+/).filter(x => /^\d{5,15}$/.test(x)); }
 const isAdminTg = id => !!id && adminTgIds().includes(String(id));
@@ -67,4 +86,4 @@ function verifyInitData(initData) {
   try { return JSON.parse(p.get('user') || '{}'); } catch (e) { throw new Error('Telegram ma\'lumoti noto\'g\'ri'); }
 }
 
-module.exports = { sign, middleware, hashPin, checkPin, verifyInitData, isAdminTg, adminTgIds };
+module.exports = { sign, middleware, hashPin, checkPin, adminUser, envAdminPass, checkAdminPass, verifyInitData, isAdminTg, adminTgIds };

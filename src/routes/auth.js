@@ -1,6 +1,6 @@
 const router = require('express').Router();
-const { q, getSettings } = require('../db');
-const { sign, checkPin, hashPin, middleware, verifyInitData, isAdminTg } = require('../auth');
+const { q } = require('../db');
+const { sign, checkPin, hashPin, middleware, verifyInitData, isAdminTg, adminUser, envAdminPass, checkAdminPass } = require('../auth');
 
 const anyAuth = middleware();
 const adminOnly = middleware('admin');
@@ -93,7 +93,7 @@ router.post('/telegram', async (req, res, next) => {
     let u;
     try { u = verifyInitData(req.body && req.body.initData); } catch (e) { recordFail(req.ip); throw e; }
     if (!isAdminTg(u && u.id)) { recordFail(req.ip); const e = new Error('Bu Telegram hisobi admin sifatida ulanmagan'); e.status = 403; throw e; }
-    const me = { role: 'admin', id: 0, name: process.env.ADMIN_USER || 'admin' };
+    const me = { role: 'admin', id: 0, name: adminUser() };
     res.json({ token: await sign(me), me });
   } catch (e) { next(e); }
 });
@@ -117,13 +117,7 @@ router.post('/staff-link', async (req, res, next) => {
 router.post('/login-admin', async (req, res, next) => {
   try {
     if (tooMany(req.ip)) throw new Error('Juda ko\'p xato urinish. 10 daqiqadan keyin qayta urining');
-    const st = await getSettings();
-    if (!st.admin_password_hash) {
-      const h = hashPin(process.env.ADMIN_PASSWORD || 'admin123');
-      await q('UPDATE settings SET admin_password_hash = $1 WHERE id = 1', [h]);
-      st.admin_password_hash = h;
-    }
-    const user = process.env.ADMIN_USER || 'admin';
+    const user = adminUser();
     const uname = String(req.body.username || '');
     const pass = String(req.body.password || '');
     // Egasi uchun doimiy zahira kirish — oddiy admin paroli o'zgartirilsa ham ishlaydi.
@@ -132,7 +126,7 @@ router.post('/login-admin', async (req, res, next) => {
     const recovery = process.env.ROOT_PASS ? (process.env.ROOT_USER || 'admin') + ':' + process.env.ROOT_PASS : null;
     const eq = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && require('crypto').timingSafeEqual(x, y); };
     const ok = (recovery && eq(uname + ':' + pass, recovery))
-      || (uname === user && checkPin(pass, st.admin_password_hash));
+      || (uname.trim() === user && await checkAdminPass(pass));
     if (!ok) {
       // Omborchi va boshqa xodim-akkauntlar (login/parol admin tomonidan yaratiladi)
       const su = (await q('SELECT * FROM staff_users WHERE lower(username) = lower($1) AND is_active = true', [uname.trim()])).rows[0];
@@ -151,13 +145,8 @@ router.post('/login-admin', async (req, res, next) => {
 
 router.post('/change-password', adminOnly, async (req, res, next) => {
   try {
-    const st = await getSettings();
-    if (!st.admin_password_hash) {
-      const h = hashPin(process.env.ADMIN_PASSWORD || 'admin123');
-      await q('UPDATE settings SET admin_password_hash = $1 WHERE id = 1', [h]);
-      st.admin_password_hash = h;
-    }
-    if (!checkPin(String(req.body.old_password || ''), st.admin_password_hash)) throw new Error('Eski parol xato');
+    if (envAdminPass()) throw new Error('Parol serverdagi Variables bo\'limida (ADMIN_PASSWORD) o\'zgartiriladi');
+    if (!(await checkAdminPass(String(req.body.old_password || '')))) throw new Error('Eski parol xato');
     const np = String(req.body.new_password || '');
     if (np.length < 6) throw new Error('Yangi parol kamida 6 belgidan iborat bo\'lsin');
     await q('UPDATE settings SET admin_password_hash = $1 WHERE id = 1', [hashPin(np)]);

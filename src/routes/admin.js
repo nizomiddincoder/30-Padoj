@@ -831,7 +831,8 @@ router.get('/settings', adminOnly, async (req, res, next) => {
   try {
     const st = await getSettings();
     res.json({ shop_name: st.shop_name, shop_phone: st.shop_phone, usd_rate: Number(st.usd_rate), printer_name: st.printer_name || '',
-      phone_1: st.phone_1 || '', phone_2: st.phone_2 || '', receipt_title: st.receipt_title || 'SAVDO' });
+      phone_1: st.phone_1 || '', phone_2: st.phone_2 || '', receipt_title: st.receipt_title || 'SAVDO',
+      password_from_env: !!require('../auth').envAdminPass() });
   } catch (e) { next(e); }
 });
 

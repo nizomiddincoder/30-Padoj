@@ -2729,11 +2729,14 @@ async function renderSettingsTab(el) {
     '</section>' +
     '<div class="stack">' + brandPanelHtml('org') + '</div></div>' +
     '<div class="settings-grid" data-pane="admin">' + brandPanelHtml('admin') +
-    '<section class="panel">' + panelHead('Admin paroli', 'Kamida 6 belgi', 'lock') +
+    (s.password_from_env
+      ? '<section class="panel">' + panelHead('Admin login va paroli', 'Serverdagi Variables orqali boshqariladi', 'lock') +
+        '<div class="hint">' + icon('info') + '<span>O\'zgartirish uchun: Railway → servis → Variables → <b class="no-trans">ADMIN_USER</b> va <b class="no-trans">ADMIN_PASSWORD</b>. Saqlab, qayta deploy qiling.</span></div></section></div>'
+      : '<section class="panel">' + panelHead('Admin paroli', 'Kamida 6 belgi', 'lock') +
     '<label class="lbl" for="pwOld">Eski parol</label><input class="inp" id="pwOld" type="password" autocomplete="current-password">' +
     '<label class="lbl" for="pwNew">Yangi parol</label><input class="inp" id="pwNew" type="password" autocomplete="new-password">' +
     '<div style="height:14px"></div>' +
-    '<button class="btn big" id="pwSave">Parolni o\'zgartirish</button></section></div>' +
+    '<button class="btn big" id="pwSave">Parolni o\'zgartirish</button></section></div>') +
     '<div class="settings-grid" data-pane="backup">' +
     '<section class="panel">' + panelHead('Backup (zaxira nusxa)', 'Butun bazani .json faylga saqlash va tiklash', 'database') +
     '<div class="filters">' +
@@ -2807,7 +2810,7 @@ async function renderSettingsTab(el) {
       renderTab('settings');
     } catch (e) { toast(e.message); this.disabled = false; }
   };
-  $('pwSave').onclick = async function () {
+  if ($('pwSave')) $('pwSave').onclick = async function () {
     try {
       await api('/auth/change-password', { method: 'POST', body: { old_password: $('pwOld').value, new_password: $('pwNew').value } });
       toast('Parol o\'zgartirildi', true);

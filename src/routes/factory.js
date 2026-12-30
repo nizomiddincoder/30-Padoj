@@ -607,7 +607,7 @@ router.post('/staff', adminOnly, async (req, res, next) => {
     if (name.length < 2) throw new Error('Ismni kiriting');
     if (!/^[a-z0-9._-]{3,30}$/.test(username)) throw new Error('Login 3-30 ta lotin harf, raqam yoki . _ - belgilaridan iborat bo\'lsin');
     if (password.length < 6) throw new Error('Parol kamida 6 belgi bo\'lsin');
-    if (username === String(process.env.ADMIN_USER || 'admin').toLowerCase()) throw new Error('Bu login band');
+    if (username === require('../auth').adminUser().toLowerCase()) throw new Error('Bu login band');
     const role = req.body.role === 'finance' ? 'finance' : 'warehouse';
     const r = (await q(`INSERT INTO staff_users (name, username, pass_hash, role) VALUES ($1, $2, $3, $4) RETURNING id`, [name, username, hashPin(password), role])).rows[0];
     const phone = String(req.body.phone || '').replace(/[^\d+]/g, '');
